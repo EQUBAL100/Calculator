@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculator</title>
+<style>
+:root{--bg:#eef0f3;--body:#fff;--screen:#1d2733;--screen-t:#f4f7fa;--num:#f3f5f8;--num-t:#1d2733;--op:#2f6fed;--op-t:#fff;--clr:#e5484d;--clr-t:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--body:#1b222b;--screen:#0c1015;--screen-t:#f4f7fa;--num:#2a333f;--num-t:#eef2f6;--op:#4a86f7;--clr:#e5484d;color-scheme:dark}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif}
+.calc{width:min(92vw,340px);background:var(--body);border-radius:20px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.screen{background:var(--screen);color:var(--screen-t);border-radius:12px;padding:14px 16px;margin-bottom:16px;text-align:right;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.expr{font-size:.95rem;opacity:.6;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.value{font-size:2.2rem;font-weight:600;white-space:nowrap;overflow-x:auto}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{font:inherit;font-size:1.3rem;font-weight:500;height:58px;border:0;border-radius:12px;cursor:pointer;background:var(--num);color:var(--num-t)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid var(--op);outline-offset:2px}
+.op{background:var(--op);color:var(--op-t)}
+.clr{background:var(--clr);color:var(--clr-t);grid-column:span 2}
+.eq{background:var(--op);color:var(--op-t);grid-column:span 2}
+</style>
+</head>
+<body>
+<main class="calc" aria-label="Calculator">
+  <div class="screen" aria-live="polite">
+    <div class="expr" id="expr"></div>
+    <div class="value" id="value">0</div>
+  </div>
+  <div class="keys" id="keys">
+    <button class="clr" data-k="C">Clear</button>
+    <button class="op" data-k="÷">÷</button>
+    <button class="op" data-k="×">×</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="−">−</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="+">+</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="." >.</button>
+    <button data-k="0">0</button><button class="eq" data-k="=">=</button>
+  </div>
+</main>
+<script>
+(function(){
+  var cur="0", prev=null, op=null, fresh=false;
+  var valEl=document.getElementById("value"), exprEl=document.getElementById("expr");
+
+  function calc(a,b,o){
+    a=parseFloat(a); b=parseFloat(b);
+    if(o==="+") return a+b;
+    if(o==="−") return a-b;
+    if(o==="×") return a*b;
+    if(o==="÷") return b===0 ? null : a/b;
+  }
+  function fmt(n){ return String(parseFloat(n.toPrecision(12))); }
+  function show(){
+    valEl.textContent=cur;
+    exprEl.textContent = op ? prev+" "+op : "";
+  }
+  function digit(d){
+    if(fresh){cur="0";fresh=false;}
+    if(cur==="Cannot divide by 0") cur="0";
+    if(d==="."){ if(cur.indexOf(".")>-1) return; cur+="."; }
+    else cur = cur==="0" ? d : cur+d;
+  }
+  function operator(o){
+    if(cur==="Cannot divide by 0") return;
+    if(op && !fresh){ if(!equals(true)) return; }
+    prev=cur; op=o; fresh=true;
+  }
+  function equals(chain){
+    if(!op) return true;
+    var r=calc(prev,cur,op);
+    if(r===null){ cur="Cannot divide by 0"; prev=null; op=null; fresh=true; return false; }
+    cur=fmt(r);
+    if(!chain){ prev=null; op=null; fresh=true; }
+    return true;
+  }
+  function clear(){ cur="0"; prev=null; op=null; fresh=false; }
+
+  function press(k){
+    if(k>="0" && k<="9" && k.length===1 || k===".") digit(k);
+    else if(k==="C") clear();
+    else if(k==="=") equals(false);
+    else operator(k);
+    show();
+  }
+  document.getElementById("keys").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(b) press(b.dataset.k);
+  });
+  document.addEventListener("keydown",function(e){
+    var m={"*":"×","/":"÷","-":"−","+":"+","Enter":"=","=":"=","Escape":"C","c":"C","C":"C","Backspace":"C"};
+    var k=m[e.key]||((e.key>="0"&&e.key<="9"&&e.key.length===1)||e.key==="."?e.key:null);
+    if(k){ e.preventDefault(); press(k); }
+  });
+  show();
+})();
+</script>
+</body>
+</html>
